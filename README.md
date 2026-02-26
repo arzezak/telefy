@@ -1,38 +1,62 @@
 # Telefy
 
-TODO: Delete this and the text below, and describe your gem
-
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/telefy`. To experiment with that code, run `bin/console` for an interactive prompt.
+Minimal CLI and Ruby library for sending Telegram messages via the Bot API. Config stored in `~/.config/telefy/config.yml` (XDG). Chat ID auto-resolved on first send.
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
-
-Install the gem and add to the application's Gemfile by executing:
-
 ```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+gem install telefy
 ```
 
-If bundler is not being used to manage dependencies, install the gem by executing:
+## Setup
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the token.
+2. Run setup:
 
 ```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+telefy --setup
 ```
+
+3. Send any message to your bot on Telegram.
+4. Send your first message:
+
+```bash
+telefy "Hello from the terminal"
+```
+
+The chat ID is resolved automatically and saved for future use.
 
 ## Usage
 
-TODO: Write usage instructions here
+```bash
+telefy "Deploy finished"     # send a message
+telefy --setup               # configure bot token
+telefy --help                # show usage
+```
+
+### As a library
+
+```ruby
+require "telefy"
+
+Telefy.send_message("deploy finished")
+```
+
+## Config
+
+Stored at `~/.config/telefy/config.yml` (respects `XDG_CONFIG_HOME`):
+
+```yaml
+bot_token: "123456:ABC-DEF..."
+chat_id: "789012345"
+```
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
-
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
-
-## Contributing
-
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/telefy. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/[USERNAME]/telefy/blob/main/CODE_OF_CONDUCT.md).
+```bash
+bin/setup           # install deps
+bundle exec rake    # tests + linter
+```
 
 ## License
 
@@ -40,4 +64,4 @@ The gem is available as open source under the terms of the [MIT License](https:/
 
 ## Code of Conduct
 
-Everyone interacting in the Telefy project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/[USERNAME]/telefy/blob/main/CODE_OF_CONDUCT.md).
+Everyone interacting in the Telefy project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/arzezak/telefy/blob/main/CODE_OF_CONDUCT.md).
