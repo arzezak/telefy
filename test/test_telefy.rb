@@ -69,6 +69,26 @@ class TestClient < Minitest::Test
       assert_raises(Telefy::Error) { client.resolve_chat_id }
     end
   end
+
+  def test_send_message_error_excludes_response_body
+    client = Telefy::Client.new("fake-token")
+
+    response = Net::HTTPForbidden.allocate
+    response.define_singleton_method(:body) { '{"description":"secret-stuff"}' }
+    response.define_singleton_method(:code) { "403" }
+    response.define_singleton_method(:message) { "Forbidden" }
+
+    stub_post = ->(*_args) { response }
+    Net::HTTP.stub(:post_form, stub_post) do
+      error = assert_raises(Telefy::Error) do
+        client.send_message(chat_id: "42", text: "hi")
+      end
+
+      assert_includes error.message, "403"
+      refute_includes error.message, "secret-stuff"
+      refute_includes error.message, "description"
+    end
+  end
 end
 
 class TestSendMessage < Minitest::Test

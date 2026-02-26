@@ -14,7 +14,7 @@ module Telefy
 
     def send_message(chat_id:, text:)
       response = post("sendMessage", chat_id: chat_id, text: text)
-      raise Error, "Failed to send message: #{response.body}" unless response.is_a?(Net::HTTPSuccess)
+      raise Error, "Telegram API error: #{response.code} #{response.message}" unless response.is_a?(Net::HTTPSuccess)
 
       JSON.parse(response.body)
     end
