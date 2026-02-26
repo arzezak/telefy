@@ -17,7 +17,7 @@ gem install telefy
 telefy --setup
 ```
 
-3. Send any message to your bot on Telegram.
+3. Open your bot in Telegram and press **Start** (or send `/start`).
 4. Send your first message:
 
 ```bash
