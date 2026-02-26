@@ -12,8 +12,7 @@ module Telefy
     client = Client.new(config.bot_token)
 
     unless config.chat_id
-      chat_id = client.resolve_chat_id
-      config.chat_id = chat_id
+      config.chat_id = client.resolve_chat_id
     end
 
     client.send_message(chat_id: config.chat_id, text: text)
