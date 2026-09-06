@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "tmpdir"
+require "stringio"
 
 class TestConfig < Minitest::Test
   def setup
@@ -108,5 +109,124 @@ class TestSendMessage < Minitest::Test
     end
   ensure
     FileUtils.rm_rf(dir)
+  end
+end
+
+class TestSendMessageResolvesChatId < Minitest::Test
+  def test_resolves_and_saves_chat_id_when_missing
+    dir = Dir.mktmpdir
+    config = Telefy::Config.new(path: File.join(dir, "config.yml"))
+    config.bot_token = "tok"
+
+    response = Net::HTTPSuccess.allocate
+    response.define_singleton_method(:body) { '{"ok":true,"result":{}}' }
+    response.define_singleton_method(:is_a?) { |klass| klass == Net::HTTPSuccess || super(klass) }
+
+    stub_get = ->(_uri) { '{"ok":true,"result":[{"message":{"chat":{"id":99}}}]}' }
+    stub_post = ->(*_args) { response }
+    Net::HTTP.stub(:get, stub_get) do
+      Net::HTTP.stub(:post_form, stub_post) do
+        assert Telefy.send_message("hello", config: config)["ok"]
+      end
+    end
+
+    assert_equal 99, config.chat_id
+  ensure
+    FileUtils.rm_rf(dir)
+  end
+end
+
+class TestCLI < Minitest::Test
+  def setup
+    @dir = Dir.mktmpdir
+    @config = Telefy::Config.new(path: File.join(@dir, "config.yml"))
+  end
+
+  def teardown
+    FileUtils.rm_rf(@dir)
+  end
+
+  def run_cli(*argv)
+    capture_io { Telefy::CLI.new(argv, config: @config).run }
+  end
+
+  def with_stdin(text)
+    original = $stdin
+    $stdin = StringIO.new(text)
+    yield
+  ensure
+    $stdin = original
+  end
+
+  def test_help_prints_usage
+    out, _ = run_cli("--help")
+    assert_includes out, "Usage: telefy"
+  end
+
+  def test_no_args_prints_usage
+    out, _ = run_cli
+    assert_includes out, "Usage: telefy"
+  end
+
+  def test_setup_saves_token
+    out, _ = with_stdin("abc123\n") { run_cli("--setup") }
+
+    assert_equal "abc123", @config.bot_token
+    assert_includes out, "Saved to #{@config.path}"
+  end
+
+  def test_setup_aborts_on_empty_token
+    with_stdin("\n") do
+      assert_raises(SystemExit) { run_cli("--setup") }
+    end
+    assert_nil @config.bot_token
+  end
+
+  def test_setup_aborts_on_eof
+    with_stdin("") do
+      assert_raises(SystemExit) { run_cli("--setup") }
+    end
+    assert_nil @config.bot_token
+  end
+
+  def test_send_message_joins_args_and_uses_saved_chat_id
+    @config.save(bot_token: "tok", chat_id: "42")
+    sent = nil
+
+    stub_post = lambda do |_uri, params|
+      sent = params
+      success_response
+    end
+    Net::HTTP.stub(:post_form, stub_post) do
+      out, _ = run_cli("hello", "world")
+      refute_includes out, "Chat ID resolved"
+    end
+
+    assert_equal "42", sent[:chat_id]
+    assert_equal "hello world", sent[:text]
+  end
+
+  def test_send_message_resolves_chat_id_on_first_use
+    @config.bot_token = "tok"
+
+    stub_get = ->(_uri) { '{"ok":true,"result":[{"message":{"chat":{"id":7}}}]}' }
+    stub_post = ->(*_args) { success_response }
+    Net::HTTP.stub(:get, stub_get) do
+      Net::HTTP.stub(:post_form, stub_post) do
+        out, _ = run_cli("hi")
+        assert_includes out, "Chat ID resolved and saved: 7"
+      end
+    end
+
+    assert_equal 7, @config.chat_id
+  end
+
+  private
+
+  def success_response
+    response = Net::HTTPSuccess.allocate
+    response.define_singleton_method(:body) { '{"ok":true,"result":{}}' }
+    response.define_singleton_method(:is_a?) { |klass| klass == Net::HTTPSuccess || super(klass) }
+    response
   end
 end
