@@ -27,16 +27,17 @@ module Telefy
     private
 
     def parse(response)
-      return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
+      body = parse_json(response.body)
+      return body if body && response.is_a?(Net::HTTPSuccess)
 
-      raise Error, "Telegram API: #{response.code} #{error_description(response)}"
+      raise Error, "Telegram API: #{response.code} #{body&.dig("description") || response.message}"
     end
 
-    def error_description(response)
-      parsed_body = JSON.parse(response.body)
-      (parsed_body["description"] if parsed_body.is_a?(Hash)) || response.message
+    def parse_json(text)
+      parsed = JSON.parse(text)
+      parsed if parsed.is_a?(Hash)
     rescue JSON::ParserError, TypeError
-      response.message
+      nil
     end
 
     def post(method, params)
