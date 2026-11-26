@@ -1,6 +1,7 @@
 ## [Unreleased]
 
 - Add `--version` and `-v`
+- Reject unknown options, which were sent as messages; `telefy -- "-text"` sends a message that starts with a dash
 
 ## [0.2.0] - 2026-11-26
 

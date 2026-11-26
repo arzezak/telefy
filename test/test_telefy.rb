@@ -286,6 +286,32 @@ class TestCLI < Minitest::Test
     assert_equal "#{Telefy::VERSION}\n", out
   end
 
+  def test_unknown_option_aborts_without_sending
+    @config.save(bot_token: "tok", chat_id: "42")
+    stub_post = ->(*_args) { flunk "an unknown option must not be sent as a message" }
+
+    Net::HTTP.stub(:post_form, stub_post) do
+      error = assert_raises(SystemExit) { run_cli("--foo", "bar") }
+
+      assert_includes error.message, "Unknown option: --foo"
+      assert_includes error.message, "Usage: telefy"
+    end
+  end
+
+  def test_double_dash_sends_message_that_starts_with_a_dash
+    @config.save(bot_token: "tok", chat_id: "42")
+    sent = nil
+
+    stub_post = lambda do |_uri, params|
+      sent = params
+      success_response
+    end
+
+    Net::HTTP.stub(:post_form, stub_post) { run_cli("--", "-5", "degrees") }
+
+    assert_equal "-5 degrees", sent[:text]
+  end
+
   def test_setup_saves_token
     out, _ = with_stdin("abc123\n") { run_cli("--setup") }
 

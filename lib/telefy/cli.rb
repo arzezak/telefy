@@ -7,6 +7,7 @@ module Telefy
 
         telefy --setup    Configure bot token
         telefy "message"  Send a message (auto-resolves chat ID on first use)
+        telefy -- "-text" Send a message that starts with a dash
         telefy --help     Show this help
         telefy --version  Show the version
     TEXT
@@ -21,6 +22,8 @@ module Telefy
       when "--setup" then setup
       when "--help", nil then puts USAGE
       when "--version", "-v" then puts VERSION
+      when "--" then send_message(@argv.drop(1).join(" "))
+      when /\A-/ then abort "Unknown option: #{@argv.first}\n\n#{USAGE}"
       else send_message(@argv.join(" "))
       end
     rescue Error => error

@@ -30,6 +30,7 @@ The chat ID is resolved automatically and saved for future use.
 
 ```bash
 telefy "Deploy finished"     # send a message
+telefy -- "-5 degrees"       # send a message that starts with a dash
 telefy --setup               # configure bot token
 telefy --help                # show usage
 telefy --version             # show the version
