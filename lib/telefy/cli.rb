@@ -37,15 +37,10 @@ module Telefy
     end
 
     def send_message(text)
-      client = Client.new(@config.bot_token)
+      chat_id_was_saved = @config.chat_id
 
-      unless @config.chat_id
-        chat_id = client.resolve_chat_id
-        @config.chat_id = chat_id
-        puts "Chat ID resolved and saved: #{chat_id}"
-      end
-
-      client.send_message(chat_id: @config.chat_id, text: text)
+      Telefy.send_message(text, config: @config)
+      puts "Chat ID resolved and saved: #{@config.chat_id}" unless chat_id_was_saved
     end
   end
 end
