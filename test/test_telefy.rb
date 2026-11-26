@@ -4,6 +4,14 @@ require "test_helper"
 require "tmpdir"
 require "stringio"
 
+module FakeResponses
+  def success_response(body = '{"ok":true,"result":{}}')
+    response = Net::HTTPOK.allocate
+    response.define_singleton_method(:body) { body }
+    response
+  end
+end
+
 class TestConfig < Minitest::Test
   def setup
     @dir = Dir.mktmpdir
@@ -61,27 +69,52 @@ class TestConfig < Minitest::Test
 end
 
 class TestClient < Minitest::Test
+  include FakeResponses
+
   def test_raises_without_token
     assert_raises(Telefy::Error) { Telefy::Client.new(nil) }
   end
 
   def test_resolve_chat_id_parses_response
     client = Telefy::Client.new("fake-token")
-    json = '{"ok":true,"result":[{"message":{"chat":{"id":123}}}]}'
+    response = success_response('{"ok":true,"result":[{"message":{"chat":{"id":123}}}]}')
 
-    stub_get = ->(_uri) { json }
-    Net::HTTP.stub(:get, stub_get) do
+    Net::HTTP.stub(:get_response, response) do
+      assert_equal 123, client.resolve_chat_id
+    end
+  end
+
+  def test_resolve_chat_id_skips_updates_without_a_message
+    client = Telefy::Client.new("fake-token")
+    response = success_response('{"ok":true,"result":[{"my_chat_member":{}},{"message":{"chat":{"id":123}}}]}')
+
+    Net::HTTP.stub(:get_response, response) do
       assert_equal 123, client.resolve_chat_id
     end
   end
 
   def test_resolve_chat_id_raises_on_empty
     client = Telefy::Client.new("fake-token")
-    json = '{"ok":true,"result":[]}'
+    response = success_response('{"ok":true,"result":[]}')
 
-    stub_get = ->(_uri) { json }
-    Net::HTTP.stub(:get, stub_get) do
-      assert_raises(Telefy::Error) { client.resolve_chat_id }
+    Net::HTTP.stub(:get_response, response) do
+      error = assert_raises(Telefy::Error) { client.resolve_chat_id }
+
+      assert_includes error.message, "No messages found"
+    end
+  end
+
+  def test_resolve_chat_id_reports_api_failure
+    client = Telefy::Client.new("fake-token")
+
+    response = Net::HTTPUnauthorized.allocate
+    response.define_singleton_method(:code) { "401" }
+    response.define_singleton_method(:message) { "Unauthorized" }
+
+    Net::HTTP.stub(:get_response, response) do
+      error = assert_raises(Telefy::Error) { client.resolve_chat_id }
+
+      assert_equal "Telegram API: 401 Unauthorized", error.message
     end
   end
 
@@ -127,6 +160,8 @@ class TestSendMessage < Minitest::Test
 end
 
 class TestSendMessageResolvesChatId < Minitest::Test
+  include FakeResponses
+
   def test_resolves_and_saves_chat_id_when_missing
     dir = Dir.mktmpdir
     config = Telefy::Config.new(path: File.join(dir, "config.yml"))
@@ -136,9 +171,9 @@ class TestSendMessageResolvesChatId < Minitest::Test
     response.define_singleton_method(:body) { '{"ok":true,"result":{}}' }
     response.define_singleton_method(:is_a?) { |klass| klass == Net::HTTPSuccess || super(klass) }
 
-    stub_get = ->(_uri) { '{"ok":true,"result":[{"message":{"chat":{"id":99}}}]}' }
+    updates = success_response('{"ok":true,"result":[{"message":{"chat":{"id":99}}}]}')
     stub_post = ->(*_args) { response }
-    Net::HTTP.stub(:get, stub_get) do
+    Net::HTTP.stub(:get_response, updates) do
       Net::HTTP.stub(:post_form, stub_post) do
         assert Telefy.send_message("hello", config: config)["ok"]
       end
@@ -151,6 +186,8 @@ class TestSendMessageResolvesChatId < Minitest::Test
 end
 
 class TestCLI < Minitest::Test
+  include FakeResponses
+
   def setup
     @dir = Dir.mktmpdir
     @config = Telefy::Config.new(path: File.join(@dir, "config.yml"))
@@ -230,9 +267,9 @@ class TestCLI < Minitest::Test
   def test_send_message_resolves_chat_id_on_first_use
     @config.bot_token = "tok"
 
-    stub_get = ->(_uri) { '{"ok":true,"result":[{"message":{"chat":{"id":7}}}]}' }
+    updates = success_response('{"ok":true,"result":[{"message":{"chat":{"id":7}}}]}')
     stub_post = ->(*_args) { success_response }
-    Net::HTTP.stub(:get, stub_get) do
+    Net::HTTP.stub(:get_response, updates) do
       Net::HTTP.stub(:post_form, stub_post) do
         out, _ = run_cli("hi")
         assert_includes out, "Chat ID resolved and saved: 7"
@@ -240,14 +277,5 @@ class TestCLI < Minitest::Test
     end
 
     assert_equal 7, @config.chat_id
-  end
-
-  private
-
-  def success_response
-    response = Net::HTTPSuccess.allocate
-    response.define_singleton_method(:body) { '{"ok":true,"result":{}}' }
-    response.define_singleton_method(:is_a?) { |klass| klass == Net::HTTPSuccess || super(klass) }
-    response
   end
 end

@@ -13,22 +13,24 @@ module Telefy
     end
 
     def send_message(chat_id:, text:)
-      response = post("sendMessage", chat_id: chat_id, text: text)
+      parse(post("sendMessage", chat_id: chat_id, text: text))
+    end
+
+    def resolve_chat_id
+      updates = parse(Net::HTTP.get_response(api_uri("getUpdates"))).fetch("result")
+      chat_id = updates.filter_map { |update| update.dig("message", "chat", "id") }.first
+      raise Error, "No messages found. Message your bot first, then retry." unless chat_id
+
+      chat_id
+    end
+
+    private
+
+    def parse(response)
       raise Error, "Telegram API: #{response.code} #{response.message}" unless response.is_a?(Net::HTTPSuccess)
 
       JSON.parse(response.body)
     end
-
-    def resolve_chat_id
-      uri = api_uri("getUpdates")
-      body = JSON.parse(Net::HTTP.get(uri))
-      chat = body.dig("result", 0, "message", "chat", "id")
-      raise Error, "No messages found. Message your bot first, then retry." unless chat
-
-      chat
-    end
-
-    private
 
     def post(method, params)
       Net::HTTP.post_form(api_uri(method), params)
