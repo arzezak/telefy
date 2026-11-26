@@ -28,4 +28,4 @@ Minitest in `test/`. Uses `Dir.mktmpdir` for filesystem isolation and inline `.s
 
 ## Style
 
-StandardRB (`.standard.yml`, targets Ruby 3.2). No custom RuboCop overrides.
+StandardRB (`.standard.yml`, targets Ruby 3.4). No custom RuboCop overrides.
