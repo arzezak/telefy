@@ -148,6 +148,19 @@ class TestClient < Minitest::Test
     end
   end
 
+  def test_send_message_error_falls_back_to_status_when_body_is_json_null
+    client = Telefy::Client.new("fake-token")
+    response = failure_response(Net::HTTPBadGateway, code: "502", message: "Bad Gateway", body: "null")
+
+    Net::HTTP.stub(:post_form, response) do
+      error = assert_raises(Telefy::Error) do
+        client.send_message(chat_id: "42", text: "hi")
+      end
+
+      assert_equal "Telegram API: 502 Bad Gateway", error.message
+    end
+  end
+
   def test_send_message_error_falls_back_to_status_when_body_is_not_json
     client = Telefy::Client.new("fake-token")
 

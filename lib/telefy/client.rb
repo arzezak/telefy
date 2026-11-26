@@ -33,7 +33,8 @@ module Telefy
     end
 
     def error_description(response)
-      JSON.parse(response.body)["description"] || response.message
+      parsed_body = JSON.parse(response.body)
+      (parsed_body["description"] if parsed_body.is_a?(Hash)) || response.message
     rescue JSON::ParserError, TypeError
       response.message
     end
