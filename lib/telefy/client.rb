@@ -34,8 +34,7 @@ module Telefy
     end
 
     def parse_json(text)
-      parsed = JSON.parse(text)
-      parsed if parsed.is_a?(Hash)
+      Hash.try_convert(JSON.parse(text))
     rescue JSON::ParserError, TypeError
       nil
     end
