@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-26
+
 - Add `--version` and `-v`
 - Show whose chat was saved when the chat ID is resolved, so a wrong recipient is visible at once
 - Reject unknown options, which were sent as messages; `telefy -- "-text"` sends a message that starts with a dash
