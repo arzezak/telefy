@@ -48,7 +48,7 @@ Stored at `~/.config/telefy/config.yml` (respects `XDG_CONFIG_HOME`):
 
 ```yaml
 bot_token: "123456:ABC-DEF..."
-chat_id: "789012345"
+chat_id: 789012345
 ```
 
 ## Development
