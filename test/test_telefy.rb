@@ -203,6 +203,13 @@ class TestCLI < Minitest::Test
     assert_nil @config.bot_token
   end
 
+  def test_send_message_without_token_aborts_with_error_message
+    error = assert_raises(SystemExit) { run_cli("hi") }
+
+    assert_equal 1, error.status
+    assert_equal "Bot token not configured. Run: telefy --setup", error.message
+  end
+
   def test_send_message_joins_args_and_uses_saved_chat_id
     @config.save(bot_token: "tok", chat_id: "42")
     sent = nil

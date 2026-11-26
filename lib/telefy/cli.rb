@@ -21,6 +21,8 @@ module Telefy
       when "--help", nil then puts USAGE
       else send_message(@argv.join(" "))
       end
+    rescue Error => error
+      abort error.message
     end
 
     private
