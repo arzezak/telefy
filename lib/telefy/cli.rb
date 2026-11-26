@@ -42,10 +42,22 @@ module Telefy
     end
 
     def send_message(text)
-      chat_id_was_saved = @config.chat_id
-
+      save_chat unless @config.chat_id
       Telefy.send_message(text, config: @config)
-      puts "Chat ID resolved and saved: #{@config.chat_id}" unless chat_id_was_saved
+    end
+
+    def save_chat
+      chat = Client.new(@config.bot_token).resolve_chat
+      @config.chat_id = chat.fetch("id")
+      puts "Chat ID resolved and saved: #{describe(chat)}"
+    end
+
+    def describe(chat)
+      name = chat["title"] || chat.values_at("first_name", "last_name").compact.join(" ")
+      username = "@#{chat["username"]}" if chat["username"]
+      owner = [name, username].compact.reject(&:empty?).join(", ").gsub(/[[:cntrl:]]/, "")
+
+      owner.empty? ? chat.fetch("id").to_s : "#{chat.fetch("id")} (#{owner})"
     end
   end
 end

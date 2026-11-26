@@ -16,12 +16,16 @@ module Telefy
       parse(post("sendMessage", chat_id: chat_id, text: text))
     end
 
-    def resolve_chat_id
+    def resolve_chat
       updates = parse(Net::HTTP.get_response(api_uri("getUpdates"))).fetch("result")
-      chat_id = updates.filter_map { |update| update.dig("message", "chat", "id") }.first
-      raise Error, "No messages found. Message your bot first, then retry." unless chat_id
+      chat = updates.filter_map { |update| update.dig("message", "chat") }.first
+      raise Error, "No messages found. Message your bot first, then retry." unless chat
 
-      chat_id
+      chat
+    end
+
+    def resolve_chat_id
+      resolve_chat.fetch("id")
     end
 
     private

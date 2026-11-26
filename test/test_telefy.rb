@@ -312,6 +312,33 @@ class TestCLI < Minitest::Test
     assert_equal "-5 degrees", sent[:text]
   end
 
+  def test_send_message_shows_whose_chat_was_saved
+    @config.bot_token = "tok"
+    chat = %({"id":7,"first_name":"Ada","last_name":"Lovelace","username":"ada"})
+    updates = success_response(%({"ok":true,"result":[{"message":{"chat":#{chat}}}]}))
+
+    Net::HTTP.stub(:get_response, updates) do
+      Net::HTTP.stub(:post_form, success_response) do
+        out, _ = run_cli("hi")
+
+        assert_includes out, "Chat ID resolved and saved: 7 (Ada Lovelace, @ada)"
+      end
+    end
+  end
+
+  def test_send_message_strips_control_characters_from_chat_name
+    @config.bot_token = "tok"
+    updates = success_response('{"ok":true,"result":[{"message":{"chat":{"id":7,"title":"Team\u001b[2J"}}}]}')
+
+    Net::HTTP.stub(:get_response, updates) do
+      Net::HTTP.stub(:post_form, success_response) do
+        out, _ = run_cli("hi")
+
+        assert_includes out, "Chat ID resolved and saved: 7 (Team[2J)"
+      end
+    end
+  end
+
   def test_setup_saves_token
     out, _ = with_stdin("abc123\n") { run_cli("--setup") }
 
