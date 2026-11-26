@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add `--version` and `-v`
+
 ## [0.2.0] - 2026-11-26
 
 - Require Ruby 3.4 or later

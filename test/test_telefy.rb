@@ -274,6 +274,18 @@ class TestCLI < Minitest::Test
     assert_includes out, "Usage: telefy"
   end
 
+  def test_version_prints_version
+    out, _ = run_cli("--version")
+
+    assert_equal "#{Telefy::VERSION}\n", out
+  end
+
+  def test_short_version_flag_prints_version
+    out, _ = run_cli("-v")
+
+    assert_equal "#{Telefy::VERSION}\n", out
+  end
+
   def test_setup_saves_token
     out, _ = with_stdin("abc123\n") { run_cli("--setup") }
 

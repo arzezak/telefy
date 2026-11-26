@@ -32,6 +32,7 @@ The chat ID is resolved automatically and saved for future use.
 telefy "Deploy finished"     # send a message
 telefy --setup               # configure bot token
 telefy --help                # show usage
+telefy --version             # show the version
 ```
 
 ### As a library

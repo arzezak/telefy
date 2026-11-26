@@ -8,6 +8,7 @@ module Telefy
         telefy --setup    Configure bot token
         telefy "message"  Send a message (auto-resolves chat ID on first use)
         telefy --help     Show this help
+        telefy --version  Show the version
     TEXT
 
     def initialize(argv, config: Config.new)
@@ -19,6 +20,7 @@ module Telefy
       case @argv.first
       when "--setup" then setup
       when "--help", nil then puts USAGE
+      when "--version", "-v" then puts VERSION
       else send_message(@argv.join(" "))
       end
     rescue Error => error
