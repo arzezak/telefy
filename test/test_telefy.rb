@@ -35,6 +35,20 @@ class TestConfig < Minitest::Test
     assert File.directory?(File.join(@dir, "a", "b"))
   end
 
+  def test_save_makes_file_readable_by_owner_only
+    @config.save(bot_token: "tok")
+
+    assert_equal 0o600, File.stat(@path).mode & 0o777
+  end
+
+  def test_save_tightens_permissions_of_existing_file
+    File.write(@path, "", perm: 0o644)
+
+    @config.save(bot_token: "tok")
+
+    assert_equal 0o600, File.stat(@path).mode & 0o777
+  end
+
   def test_accessors
     @config.bot_token = "tok"
     assert_equal "tok", @config.bot_token

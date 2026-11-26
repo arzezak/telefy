@@ -22,7 +22,8 @@ module Telefy
 
     def save(data)
       FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, YAML.dump(data.transform_keys(&:to_s)))
+      File.write(path, YAML.dump(data.transform_keys(&:to_s)), perm: 0o600)
+      File.chmod(0o600, path)
     end
 
     def bot_token
