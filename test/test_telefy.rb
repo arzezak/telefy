@@ -10,6 +10,14 @@ module FakeResponses
     response.define_singleton_method(:body) { body }
     response
   end
+
+  def failure_response(response_class, code:, message:, body:)
+    response = response_class.allocate
+    response.define_singleton_method(:code) { code }
+    response.define_singleton_method(:message) { message }
+    response.define_singleton_method(:body) { body }
+    response
+  end
 end
 
 class TestConfig < Minitest::Test
@@ -107,9 +115,12 @@ class TestClient < Minitest::Test
   def test_resolve_chat_id_reports_api_failure
     client = Telefy::Client.new("fake-token")
 
-    response = Net::HTTPUnauthorized.allocate
-    response.define_singleton_method(:code) { "401" }
-    response.define_singleton_method(:message) { "Unauthorized" }
+    response = failure_response(
+      Net::HTTPUnauthorized,
+      code: "401",
+      message: "Unauthorized",
+      body: '{"ok":false,"error_code":401,"description":"Unauthorized"}'
+    )
 
     Net::HTTP.stub(:get_response, response) do
       error = assert_raises(Telefy::Error) { client.resolve_chat_id }
@@ -118,23 +129,41 @@ class TestClient < Minitest::Test
     end
   end
 
-  def test_send_message_error_excludes_response_body
+  def test_send_message_error_shows_only_the_description
     client = Telefy::Client.new("fake-token")
 
-    response = Net::HTTPForbidden.allocate
-    response.define_singleton_method(:body) { '{"description":"secret-stuff"}' }
-    response.define_singleton_method(:code) { "403" }
-    response.define_singleton_method(:message) { "Forbidden" }
+    response = failure_response(
+      Net::HTTPForbidden,
+      code: "403",
+      message: "Forbidden",
+      body: '{"ok":false,"description":"Forbidden: bot was blocked by the user","parameters":{"detail":"secret-stuff"}}'
+    )
 
-    stub_post = ->(*_args) { response }
-    Net::HTTP.stub(:post_form, stub_post) do
+    Net::HTTP.stub(:post_form, response) do
       error = assert_raises(Telefy::Error) do
         client.send_message(chat_id: "42", text: "hi")
       end
 
-      assert_includes error.message, "403"
-      refute_includes error.message, "secret-stuff"
-      refute_includes error.message, "description"
+      assert_equal "Telegram API: 403 Forbidden: bot was blocked by the user", error.message
+    end
+  end
+
+  def test_send_message_error_falls_back_to_status_when_body_is_not_json
+    client = Telefy::Client.new("fake-token")
+
+    response = failure_response(
+      Net::HTTPBadGateway,
+      code: "502",
+      message: "Bad Gateway",
+      body: "<html>secret-stuff</html>"
+    )
+
+    Net::HTTP.stub(:post_form, response) do
+      error = assert_raises(Telefy::Error) do
+        client.send_message(chat_id: "42", text: "hi")
+      end
+
+      assert_equal "Telegram API: 502 Bad Gateway", error.message
     end
   end
 end

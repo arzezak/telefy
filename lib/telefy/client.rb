@@ -27,9 +27,15 @@ module Telefy
     private
 
     def parse(response)
-      raise Error, "Telegram API: #{response.code} #{response.message}" unless response.is_a?(Net::HTTPSuccess)
+      return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
 
-      JSON.parse(response.body)
+      raise Error, "Telegram API: #{response.code} #{error_description(response)}"
+    end
+
+    def error_description(response)
+      JSON.parse(response.body)["description"] || response.message
+    rescue JSON::ParserError, TypeError
+      response.message
     end
 
     def post(method, params)
